@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LanguageSwitcher } from "@/components/branding/language-switcher";
 import { ResponseForm } from "@/components/response/response-form";
 import { Card } from "@/components/ui/card";
+import { isAdminAuthenticated } from "@/lib/admin/auth";
+import { editableResponseIds } from "@/lib/security/response-access";
 import {
   getEventBySlug,
   getEventResultsBySlug,
@@ -29,12 +31,15 @@ export default async function EventPage({
   const event = await getEventBySlug(slug);
   const overallStatus = await getEventResultsBySlug(slug);
 
-  if (!event || !overallStatus) {
+  if (!event || !overallStatus || (!event.shareEnabled && !(await isAdminAuthenticated()))) {
     notFound();
   }
 
+  const editableIds = await editableResponseIds(event.id, overallStatus.responses.map((response) => response.id));
+  const editDenied = Boolean(responseId && !editableIds.includes(responseId));
+
   const deadlinePassed = event.responseDeadline
-    ? new Date(event.responseDeadline).getTime() < Date.now()
+    ? new Date(event.responseDeadline).getTime() <= Date.now()
     : false;
   const isSubmissionOpen =
     event.shareEnabled && event.receptionStatus === "open" && !deadlinePassed;
@@ -48,7 +53,7 @@ export default async function EventPage({
           ? t("deadlinePassedNotice")
           : "";
 
-  const initialResponse = responseId
+  const initialResponse = responseId && !editDenied
     ? await getResponseByIdForEvent(event.id, responseId)
     : null;
 
@@ -75,6 +80,7 @@ export default async function EventPage({
           </div>
           <ResponseForm
             event={event}
+            editableResponseIds={editableIds}
             initialResponse={initialResponse}
             overallStatus={overallStatus}
             requestedResponseId={responseId}
@@ -83,8 +89,8 @@ export default async function EventPage({
             initialView={
               view === "overview" || !isSubmissionOpen ? "overview" : "response"
             }
-            isSubmissionOpen={isSubmissionOpen}
-            submissionNotice={submissionNotice}
+            isSubmissionOpen={isSubmissionOpen && !editDenied}
+            submissionNotice={editDenied ? t("editAccessNotice") : submissionNotice}
           />
         </Card>
       </div>

@@ -24,10 +24,12 @@ export function OverallStatusPanel({
   locale,
   payload,
   onEditResponse,
+  editableResponseIds = [],
 }: {
   locale: AppLocale;
   payload: EventResultsPayload;
   onEditResponse?: () => void;
+  editableResponseIds?: string[];
 }) {
   const t = useTranslations("response");
   const resultsT = useTranslations("results");
@@ -39,9 +41,7 @@ export function OverallStatusPanel({
       <div className="space-y-1">
         <h2 className="text-lg font-extrabold">{t("overallStatus")}</h2>
         <p className="text-sm text-foreground/60">
-          {resultsT("responseRate")} {payload.responseRate.answered} /{" "}
-          {payload.responseRate.total}
-          {resultsT("peopleSuffix")} ({payload.responseRate.percentage}%)
+          {resultsT("answeredCount", { count: payload.totalResponses })}
         </p>
       </div>
 
@@ -84,7 +84,7 @@ export function OverallStatusPanel({
               {resultsT("responseTable")}
             </h3>
             <p className="text-sm text-foreground/60">
-              {resultsT("responseTableHint")}
+              {resultsT("secureEditHint")}
             </p>
           </div>
 
@@ -131,13 +131,13 @@ export function OverallStatusPanel({
                 {payload.responses.map((response) => (
                   <tr key={response.id}>
                     <th className="sticky left-0 z-10 bg-white px-2 py-2 text-left font-semibold sm:px-2.5">
-                      <Link
+                      {editableResponseIds.includes(response.id) ? <Link
                         href={`/e/${payload.event.slug}?responseId=${response.id}`}
                         onNavigate={onEditResponse}
                         className="inline-block max-w-[92px] truncate rounded-full px-1 py-0.5 align-middle text-primary underline-offset-4 hover:underline sm:max-w-[112px]"
                       >
                         {response.name}
-                      </Link>
+                      </Link> : <span>{response.name}</span>}
                     </th>
                     {payload.results.map((result) => {
                       const isBest =

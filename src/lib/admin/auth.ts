@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { verifyToken } from "@/lib/security/tokens";
 
 export const ADMIN_SESSION_COOKIE = "atsumarukun_admin_session";
 
@@ -22,7 +23,7 @@ export function getAdminCredentials() {
 
 export async function isAdminAuthenticated() {
   const cookieStore = await cookies();
-  return cookieStore.get(ADMIN_SESSION_COOKIE)?.value === "1";
+  return verifyToken(cookieStore.get(ADMIN_SESSION_COOKIE)?.value, "admin");
 }
 
 export async function requireAdminAuth() {

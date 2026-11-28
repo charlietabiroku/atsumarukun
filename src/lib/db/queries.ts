@@ -1,3 +1,4 @@
+import { checkLookupError } from "@/lib/db/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { buildAbsoluteUrl, buildEventUrl } from "@/lib/utils";
 import { createEventSlug } from "@/lib/utils/slug";
@@ -130,42 +131,13 @@ async function fetchEventDates(eventId: string) {
 }
 
 export async function createEvent(input: CreateEventInput) {
-  const supabase = createSupabaseServerClient();
-  const slug = createEventSlug(input.title);
-
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .insert({
-      title: input.title,
-      description: input.description || null,
-      language: input.language,
-      slug,
-      response_deadline: null,
-      reception_status: "open",
-      share_enabled: true,
-    })
-    .select("*")
-    .single<EventRecord>();
-
-  if (eventError || !event) {
-    throw new Error(eventError?.message || "Failed to create event");
-  }
-
-  const { error: datesError } = await supabase.from("event_dates").insert(
-    input.candidateDates.map((candidateDate, index) => ({
-      event_id: event.id,
-      candidate_date: candidateDate,
-      display_order: index,
-    })),
-  );
-
-  if (datesError) {
-    throw new Error(datesError.message);
-  }
-
-  return event;
+  const { data, error } = await createSupabaseServerClient().rpc("create_event_atomic", {
+    p_title: input.title, p_description: input.description, p_language: input.language,
+    p_slug: createEventSlug(input.title), p_dates: input.candidateDates,
+  }).single<EventRecord>();
+  if (error || !data) throw new Error("Could not save event. Please try again.");
+  return data;
 }
-
 export async function getEventById(id: string) {
   const supabase = createSupabaseServerClient();
   const { data: event, error: eventError } = await supabase
@@ -174,9 +146,8 @@ export async function getEventById(id: string) {
     .eq("id", id)
     .single<EventRecord>();
 
-  if (eventError || !event) {
-    return null;
-  }
+  checkLookupError(eventError);
+  if (!event) return null;
 
   const dates = await fetchEventDates(event.id);
   return mapEventDetail(event, dates);
@@ -190,9 +161,8 @@ export async function getEventBySlug(slug: string) {
     .eq("slug", slug)
     .single<EventRecord>();
 
-  if (eventError || !event) {
-    return null;
-  }
+  checkLookupError(eventError);
+  if (!event) return null;
 
   const dates = await fetchEventDates(event.id);
   return mapEventDetail(event, dates);
@@ -222,188 +192,22 @@ export async function updateEvent(input: UpdateEventInput) {
 }
 
 export async function updateEventAdmin(input: AdminUpdateEventInput) {
-  const supabase = createSupabaseServerClient();
-
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .update({
-      title: input.title,
-      description: input.description || null,
-      language: input.language,
-      response_deadline: input.responseDeadline,
-      reception_status: input.receptionStatus,
-      share_enabled: input.shareEnabled,
-    })
-    .eq("id", input.id)
-    .select("*")
-    .single<EventRecord>();
-
-  if (eventError || !event) {
-    throw new Error(eventError?.message || "Failed to update event");
-  }
-
-  const existingDates = await fetchEventDates(input.id);
-  const existingById = new Map(existingDates.map((item) => [item.id, item]));
-  const nextIds = new Set(input.candidateDates.flatMap((item) => (item.id ? [item.id] : [])));
-
-  const removedDateIds = existingDates
-    .filter((item) => !nextIds.has(item.id))
-    .map((item) => item.id);
-
-  if (removedDateIds.length > 0) {
-    const { error: deleteItemsError } = await supabase
-      .from("response_items")
-      .delete()
-      .in("event_date_id", removedDateIds);
-
-    if (deleteItemsError) {
-      throw new Error(deleteItemsError.message);
-    }
-
-    const { error: deleteDatesError } = await supabase
-      .from("event_dates")
-      .delete()
-      .in("id", removedDateIds);
-
-    if (deleteDatesError) {
-      throw new Error(deleteDatesError.message);
-    }
-  }
-
-  for (const item of input.candidateDates) {
-    if (item.id && existingById.has(item.id)) {
-      const { error } = await supabase
-        .from("event_dates")
-        .update({
-          candidate_date: item.candidateDate,
-          display_order: item.displayOrder,
-        })
-        .eq("id", item.id);
-
-      if (error) {
-        throw new Error(error.message);
-      }
-      continue;
-    }
-
-    const { error } = await supabase.from("event_dates").insert({
-      event_id: input.id,
-      candidate_date: item.candidateDate,
-      display_order: item.displayOrder,
-    });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  return event;
+  const { data, error } = await createSupabaseServerClient().rpc("update_event_atomic", {
+    p_event_id: input.id, p_event: input,
+  }).single<EventRecord>();
+  if (error || !data) throw new Error("Could not save event. Please try again.");
+  return data;
 }
 
-async function validateEventDateItems(eventId: string, items: CreateResponseInput["items"]) {
-  const supabase = createSupabaseServerClient();
-  const { data: eventDates, error: eventDatesError } = await supabase
-    .from("event_dates")
-    .select("id")
-    .eq("event_id", eventId);
-
-  if (eventDatesError) {
-    throw new Error(eventDatesError.message);
-  }
-
-  const validDateIds = new Set((eventDates || []).map((item) => item.id));
-
-  if (
-    items.length !== validDateIds.size ||
-    items.some((item) => !validDateIds.has(item.eventDateId))
-  ) {
-    throw new Error("All event dates must be answered");
-  }
+export async function createResponse(input: CreateResponseInput, requireOpen = true) {
+  const { data, error } = await createSupabaseServerClient().rpc("save_response_atomic", {
+    p_event_id: input.eventId, p_name: input.name, p_items: input.items,
+    p_response_id: input.responseId ?? null, p_comment: input.comment ?? null,
+    p_require_open: requireOpen,
+  }).single<ResponseRecord>();
+  if (error || !data) throw new Error("Could not save response. Please try again.");
+  return data;
 }
-
-export async function createResponse(input: CreateResponseInput) {
-  await validateEventDateItems(input.eventId, input.items);
-  const supabase = createSupabaseServerClient();
-
-  if (input.responseId) {
-    const { data: existingResponse, error: existingResponseError } = await supabase
-      .from("responses")
-      .select("*")
-      .eq("id", input.responseId)
-      .eq("event_id", input.eventId)
-      .single<ResponseRecord>();
-
-    if (existingResponseError || !existingResponse) {
-      throw new Error(existingResponseError?.message || "Response not found");
-    }
-
-    const { data: updatedResponse, error: updateResponseError } = await supabase
-      .from("responses")
-      .update({
-        name: input.name,
-        comment: input.comment || null,
-      })
-      .eq("id", input.responseId)
-      .select("*")
-      .single<ResponseRecord>();
-
-    if (updateResponseError || !updatedResponse) {
-      throw new Error(updateResponseError?.message || "Failed to update response");
-    }
-
-    const { error: removeItemsError } = await supabase
-      .from("response_items")
-      .delete()
-      .eq("response_id", input.responseId);
-
-    if (removeItemsError) {
-      throw new Error(removeItemsError.message);
-    }
-
-    const { error: insertItemsError } = await supabase.from("response_items").insert(
-      input.items.map((item) => ({
-        response_id: updatedResponse.id,
-        event_date_id: item.eventDateId,
-        status: item.status,
-      })),
-    );
-
-    if (insertItemsError) {
-      throw new Error(insertItemsError.message);
-    }
-
-    return updatedResponse;
-  }
-
-  const { data: response, error: responseError } = await supabase
-    .from("responses")
-    .insert({
-      event_id: input.eventId,
-      name: input.name,
-      comment: input.comment || null,
-    })
-    .select("*")
-    .single<ResponseRecord>();
-
-  if (responseError || !response) {
-    throw new Error(responseError?.message || "Failed to create response");
-  }
-
-  const { error: itemsError } = await supabase.from("response_items").insert(
-    input.items.map((item) => ({
-      response_id: response.id,
-      event_date_id: item.eventDateId,
-      status: item.status,
-    })),
-  );
-
-  if (itemsError) {
-    throw new Error(itemsError.message);
-  }
-
-  return response;
-}
-
 export async function updateResponseAdmin(input: AdminUpdateResponseInput) {
   return createResponse({
     eventId: input.eventId,
@@ -411,7 +215,7 @@ export async function updateResponseAdmin(input: AdminUpdateResponseInput) {
     name: input.name,
     comment: input.comment,
     items: input.items,
-  });
+  }, false);
 }
 
 export async function deleteResponseAdmin(eventId: string, responseId: string) {
@@ -428,68 +232,10 @@ export async function deleteResponseAdmin(eventId: string, responseId: string) {
 }
 
 export async function deleteEventAdmin(eventId: string) {
-  const supabase = createSupabaseServerClient();
-  const dates = await fetchEventDates(eventId);
-  const dateIds = dates.map((date) => date.id);
-
-  const { data: responses, error: responsesFetchError } = await supabase
-    .from("responses")
-    .select("id")
-    .eq("event_id", eventId);
-
-  if (responsesFetchError) {
-    throw new Error(responsesFetchError.message);
-  }
-
-  const responseIds = (responses || []).map((response) => response.id as string);
-
-  if (responseIds.length > 0) {
-    const { error: deleteItemsByResponseError } = await supabase
-      .from("response_items")
-      .delete()
-      .in("response_id", responseIds);
-
-    if (deleteItemsByResponseError) {
-      throw new Error(deleteItemsByResponseError.message);
-    }
-  }
-
-  if (dateIds.length > 0) {
-    const { error: deleteItemsByDateError } = await supabase
-      .from("response_items")
-      .delete()
-      .in("event_date_id", dateIds);
-
-    if (deleteItemsByDateError) {
-      throw new Error(deleteItemsByDateError.message);
-    }
-  }
-
-  const { error: deleteResponsesError } = await supabase
-    .from("responses")
-    .delete()
-    .eq("event_id", eventId);
-
-  if (deleteResponsesError) {
-    throw new Error(deleteResponsesError.message);
-  }
-
-  const { error: deleteDatesError } = await supabase
-    .from("event_dates")
-    .delete()
-    .eq("event_id", eventId);
-
-  if (deleteDatesError) {
-    throw new Error(deleteDatesError.message);
-  }
-
-  const { error } = await supabase.from("events").delete().eq("id", eventId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  // Foreign-key cascades delete related records in the same transaction.
+  const { error } = await createSupabaseServerClient().from("events").delete().eq("id", eventId);
+  if (error) throw new Error("Could not delete event. Please try again.");
 }
-
 export async function getResponseByIdForEvent(eventId: string, responseId: string) {
   const supabase = createSupabaseServerClient();
 
@@ -500,9 +246,8 @@ export async function getResponseByIdForEvent(eventId: string, responseId: strin
     .eq("event_id", eventId)
     .single<ResponseRecord>();
 
-  if (responseError || !response) {
-    return null;
-  }
+  checkLookupError(responseError);
+  if (!response) return null;
 
   const { data: items, error: itemsError } = await supabase
     .from("response_items")
@@ -687,7 +432,7 @@ async function getEventResultsFromEvent(event: EventDetail) {
   });
 
   const totalResponses = responses?.length || 0;
-  const bestCandidate = rankedResults[0] || null;
+  const bestCandidate = totalResponses > 0 ? (rankedResults[0] || null) : null;
   const bestCandidates = bestCandidate
     ? rankedResults.filter(
         (result) =>
@@ -712,8 +457,8 @@ async function getEventResultsFromEvent(event: EventDetail) {
     totalResponses,
     responseRate: {
       answered: totalResponses,
-      total: totalResponses,
-      percentage: totalResponses > 0 ? 100 : 0,
+      total: null,
+      percentage: null,
     },
   } satisfies EventResultsPayload;
 }

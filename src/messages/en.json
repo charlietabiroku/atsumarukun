@@ -9,7 +9,9 @@
       "zh": "中文",
       "en": "English",
       "ko": "한국어"
-    }
+    },
+    "serviceError": "Unable to load this page. Please try again shortly.",
+    "retry": "Try again"
   },
   "top": {
     "headline": "Simple scheduling, built for phones.",
@@ -124,8 +126,13 @@
     "submit": "Submit reply",
     "submitting": "Submitting...",
     "errors": {
-      "failed": "Could not submit your reply."
-    }
+      "failed": "Could not submit your reply.",
+      "forbidden": "You do not have permission to edit this response. Contact the organizer.",
+      "closed": "Responses are closed or paused.",
+      "invalid": "Check your answers and candidate dates.",
+      "notFound": "This event is unavailable."
+    },
+    "editAccessNotice": "This browser cannot verify permission to edit. Use the browser you answered with or ask the organizer for help."
   },
   "results": {
     "headline": "Results",
@@ -147,6 +154,8 @@
     "appleCalendar": "Apple / ICS",
     "peopleSuffix": "",
     "copyTitle": "[Atsumarukun Results]",
-    "bestCandidateCopy": "This is the best date."
+    "bestCandidateCopy": "This is the best date.",
+    "answeredCount": "{count, plural, one {# response received} other {# responses received}}",
+    "secureEditHint": "Only names of responses you can edit are links."
   }
 }

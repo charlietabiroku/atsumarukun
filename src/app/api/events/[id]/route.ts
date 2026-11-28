@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin/auth";
 
 import { getEventById, updateEvent } from "@/lib/db/queries";
 import { createEventSchema } from "@/lib/validations/event";
@@ -10,7 +11,7 @@ export async function GET(
   const { id } = await context.params;
   const event = await getEventById(id);
 
-  if (!event) {
+  if (!event || (!event.shareEnabled && !(await isAdminAuthenticated()))) {
     return NextResponse.json({ message: "Event not found" }, { status: 404 });
   }
 
@@ -22,6 +23,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    if (!(await isAdminAuthenticated())) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
+    }
     const { id } = await context.params;
     const json = await request.json();
     const input = createEventSchema.parse(json);

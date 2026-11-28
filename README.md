@@ -5,6 +5,9 @@
 
 ## 技術構成
 
+公開前に [セキュリティ更新の反映手順](docs/security-release.md) を確認してください。
+この版は `supabase/secure-writes.sql` の適用が必要です。アプリだけ先に公開しないでください。
+
 - Next.js 15
 - TypeScript
 - Tailwind CSS

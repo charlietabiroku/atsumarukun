@@ -9,7 +9,9 @@
       "zh": "中文",
       "en": "English",
       "ko": "한국어"
-    }
+    },
+    "serviceError": "页面加载失败，请稍后重试。",
+    "retry": "重试"
   },
   "top": {
     "headline": "让日程协调更轻松。",
@@ -124,8 +126,13 @@
     "submit": "提交回答",
     "submitting": "提交中...",
     "errors": {
-      "failed": "无法提交回答。"
-    }
+      "failed": "无法提交回答。",
+      "forbidden": "您没有权限编辑此回答，请联系组织者。",
+      "closed": "回答已截止或暂停。",
+      "invalid": "请检查回答内容和候选日期。",
+      "notFound": "此活动暂不可用。"
+    },
+    "editAccessNotice": "无法确认此浏览器的编辑权限。请使用提交回答时的浏览器，或联系组织者修改。"
   },
   "results": {
     "headline": "结果",
@@ -147,6 +154,8 @@
     "appleCalendar": "Apple / ICS",
     "peopleSuffix": "人",
     "copyTitle": "【集丸君结果】",
-    "bestCandidateCopy": "这是最佳候选日期。"
+    "bestCandidateCopy": "这是最佳候选日期。",
+    "answeredCount": "已有 {count} 人回答",
+    "secureEditHint": "只有您有权限编辑的回答者姓名才会显示为链接。"
   }
 }

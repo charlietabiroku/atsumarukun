@@ -72,6 +72,7 @@ export function ResponseForm({
   event,
   initialResponse,
   overallStatus,
+  editableResponseIds = [],
   requestedResponseId,
   justUpdated = false,
   justSaved = false,
@@ -82,6 +83,7 @@ export function ResponseForm({
   event: EventDetail;
   initialResponse?: ResponseWithItems | null;
   overallStatus: EventResultsPayload;
+  editableResponseIds?: string[];
   requestedResponseId?: string;
   justUpdated?: boolean;
   justSaved?: boolean;
@@ -205,7 +207,8 @@ export function ResponseForm({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || t("errors.failed"));
+        const code = ["forbidden", "closed", "invalid", "notFound"].includes(data.code) ? data.code : "failed";
+        throw new Error(t(`errors.${code}`));
       }
 
       try {
@@ -516,6 +519,7 @@ export function ResponseForm({
         <OverallStatusPanel
           locale={locale as typeof event.language}
           payload={overallStatus}
+          editableResponseIds={editableResponseIds}
           onEditResponse={openEditor}
         />
       </section>

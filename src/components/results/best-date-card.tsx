@@ -14,18 +14,12 @@ type BestDateCardProps = {
   bestCandidates: EventDateResult[];
   locale: AppLocale;
   totalResponses: number;
-  responseRate: {
-    answered: number;
-    total: number;
-    percentage: number;
-  };
 };
 
 export function BestDateCard({
   bestCandidates,
   locale,
   totalResponses,
-  responseRate,
 }: BestDateCardProps) {
   const t = useTranslations("results");
   const [copied, setCopied] = useState(false);
@@ -91,13 +85,8 @@ export function BestDateCard({
 
           <div className="space-y-3 sm:min-w-52">
             <div className="rounded-2xl bg-white/90 px-4 py-3 text-sm">
-              <p className="font-semibold text-foreground/65">{t("responseRate")}</p>
               <p className="mt-1 text-lg font-extrabold text-foreground">
-                {responseRate.answered} / {responseRate.total}
-                {t("peopleSuffix")}
-              </p>
-              <p className="text-sm font-semibold text-primary">
-                {responseRate.percentage}%
+                {t("answeredCount", { count: totalResponses })}
               </p>
               <p className="mt-1 text-xs text-foreground/55">
                 {t("responsesSummary", {

@@ -54,7 +54,7 @@ export type EventResultsPayload = {
   totalResponses: number;
   responseRate: {
     answered: number;
-    total: number;
-    percentage: number;
+    total: number | null;
+    percentage: number | null;
   };
 };

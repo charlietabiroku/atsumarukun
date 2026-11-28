@@ -9,7 +9,9 @@
       "zh": "中文",
       "en": "English",
       "ko": "한국어"
-    }
+    },
+    "serviceError": "페이지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "retry": "다시 시도"
   },
   "top": {
     "headline": "모바일에 딱 맞는 간단한 일정 조율.",
@@ -124,8 +126,13 @@
     "submit": "응답하기",
     "submitting": "보내는 중...",
     "errors": {
-      "failed": "응답을 보낼 수 없습니다."
-    }
+      "failed": "응답을 보낼 수 없습니다.",
+      "forbidden": "이 응답을 수정할 권한이 없습니다. 주최자에게 문의해 주세요.",
+      "closed": "응답 접수가 마감되었거나 일시 중지되었습니다.",
+      "invalid": "응답 내용과 후보 날짜를 확인해 주세요.",
+      "notFound": "이 이벤트를 표시할 수 없습니다."
+    },
+    "editAccessNotice": "이 브라우저의 수정 권한을 확인할 수 없습니다. 응답할 때 사용한 브라우저를 이용하거나 주최자에게 문의해 주세요."
   },
   "results": {
     "headline": "결과",
@@ -147,6 +154,8 @@
     "appleCalendar": "Apple / ICS",
     "peopleSuffix": "명",
     "copyTitle": "【아츠마루쿤 결과】",
-    "bestCandidateCopy": "가장 유력한 일정입니다."
+    "bestCandidateCopy": "가장 유력한 일정입니다.",
+    "answeredCount": "응답 완료 {count}명",
+    "secureEditHint": "수정 권한이 있는 응답자의 이름만 링크로 표시됩니다."
   }
 }

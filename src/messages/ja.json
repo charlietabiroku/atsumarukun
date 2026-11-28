@@ -9,7 +9,9 @@
       "zh": "中文",
       "en": "English",
       "ko": "한국어"
-    }
+    },
+    "serviceError": "読み込みに失敗しました。少し待って再試行してください。",
+    "retry": "再試行"
   },
   "top": {
     "headline": "日程調整を、もっと軽く。",
@@ -124,8 +126,13 @@
     "submit": "回答する",
     "submitting": "送信中...",
     "errors": {
-      "failed": "回答を送信できませんでした。"
-    }
+      "failed": "回答を送信できませんでした。",
+      "forbidden": "この回答を編集する権限がありません。主催者にお問い合わせください。",
+      "closed": "回答受付は終了または停止しています。",
+      "invalid": "入力内容と候補日を確認してください。",
+      "notFound": "イベントを表示できません。"
+    },
+    "editAccessNotice": "この端末では編集権限を確認できません。回答時のブラウザを使うか、主催者に修正を依頼してください。"
   },
   "results": {
     "headline": "結果",
@@ -147,6 +154,8 @@
     "appleCalendar": "Apple / ICS",
     "peopleSuffix": "人",
     "copyTitle": "【集丸くん結果】",
-    "bestCandidateCopy": "最有力候補です。"
+    "bestCandidateCopy": "最有力候補です。",
+    "answeredCount": "回答済み {count}人",
+    "secureEditHint": "編集できる回答の名前だけがリンクになっています。"
   }
 }

@@ -7,6 +7,7 @@ import { ShareCard } from "@/components/event/share-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getEventBySlug } from "@/lib/db/queries";
+import { isAdminAuthenticated } from "@/lib/admin/auth";
 import { Link } from "@/lib/i18n/navigation";
 import { buildAbsoluteUrl, buildEventUrl, cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export default async function SharePage({
   const t = await getTranslations("share");
   const event = await getEventBySlug(slug);
 
-  if (!event) {
+  if (!event || (!event.shareEnabled && !(await isAdminAuthenticated()))) {
     notFound();
   }
 
